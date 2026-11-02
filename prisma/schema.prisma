@@ -1,0 +1,119 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model ContactSubmission {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  service   String
+  budget    String?
+  overview  String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model SiteSettings {
+  id                 String      @id @default("default")
+  heroBadge          String      @default("Frontend & full-stack developer")
+  heroBlackText      String      @default("I build digital experiences that")
+  heroColorText      String      @default("help businesses grow.")
+  heroDescription    String      @default("I design and develop modern, responsive websites and web applications that turn ideas into useful digital products.")
+  heroPrimaryCta     String      @default("Start a project")
+  heroSecondaryCta   String      @default("View my work")
+  availabilityText   String      @default("Available for new projects")
+  profileImageId     String?      @unique
+  profileImage       MediaAsset? @relation("ProfileImage", fields: [profileImageId], references: [id], onDelete: SetNull)
+  profileTech        String[]    @default(["React", "Next.js", "TypeScript", "PostgreSQL"])
+  stat1Value         String      @default("8+")
+  stat1Label         String      @default("Years of experience")
+  stat2Value         String      @default("100+")
+  stat2Label         String      @default("Projects built")
+  stat3Value         String      @default("Global")
+  stat3Label         String      @default("Client experience")
+  stat4Value         String      @default("100%")
+  stat4Label         String      @default("Remote friendly")
+  updatedAt          DateTime    @updatedAt
+}
+
+model SiteCopy {
+  key       String   @id
+  value     String   @db.Text
+  updatedAt DateTime @updatedAt
+}
+
+model SkillCategory {
+  id        String   @id @default(cuid())
+  title     String
+  icon      String   @default("Code2")
+  visible   Boolean  @default(true)
+  sortOrder Int      @default(0)
+  skills    Skill[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([visible, sortOrder])
+}
+
+model Skill {
+  id         String        @id @default(cuid())
+  name       String
+  visible    Boolean       @default(true)
+  sortOrder  Int           @default(0)
+  categoryId String
+  category   SkillCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([categoryId, visible, sortOrder])
+}
+
+model Project {
+  id           String      @id @default(cuid())
+  slug         String      @unique
+  title        String
+  category     String
+  summary      String      @db.Text
+  problem      String      @db.Text
+  solution     String      @db.Text
+  results      String[]    @default([])
+  technologies String[]    @default([])
+  filter       String      @default("Web apps")
+  imageAlt     String
+  imageId      String?
+  image        MediaAsset? @relation("ProjectImage", fields: [imageId], references: [id], onDelete: SetNull)
+  fallbackImage String
+  published    Boolean     @default(true)
+  sortOrder    Int         @default(0)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([published, sortOrder])
+}
+
+model MediaAsset {
+  id           String         @id @default(cuid())
+  fileName     String
+  mimeType     String
+  size         Int
+  data         Bytes
+  profileFor   SiteSettings?  @relation("ProfileImage")
+  projectImages Project[]     @relation("ProjectImage")
+  createdAt    DateTime       @default(now())
+
+  @@index([createdAt])
+}

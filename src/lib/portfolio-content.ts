@@ -1,5 +1,10 @@
 import { defaultSiteCopy, defaultSiteSettings } from "@/lib/portfolio-defaults";
 import { expertise, projects as fallbackProjects } from "@/lib/portfolio-data";
+import {
+  SOCIAL_LINKS_KEY,
+  socialLinksFromLegacyCopy,
+  socialLinksSchema,
+} from "@/lib/social-links";
 import { prisma } from "@/lib/prisma";
 
 export async function getPortfolioSettings() {
@@ -80,6 +85,35 @@ export async function getSiteCopy() {
     }
   }
   return copy;
+}
+
+export async function getPortfolioSocialLinks() {
+  const savedLinks = await prisma.siteCopy.findUnique({
+    where: { key: SOCIAL_LINKS_KEY },
+    select: { value: true },
+  });
+  if (!savedLinks) {
+    const legacyLinks = await prisma.siteCopy.findMany({
+      where: { key: { in: ["githubUrl", "githubLabel", "linkedinUrl", "linkedinLabel"] } },
+      select: { key: true, value: true },
+    });
+    return socialLinksFromLegacyCopy(legacyLinks);
+  }
+
+  let value: unknown;
+  try {
+    value = JSON.parse(savedLinks.value);
+  } catch (error) {
+    console.error("Unable to parse footer social links:", error);
+    throw new Error("Footer social links contain invalid saved data.");
+  }
+
+  const parsed = socialLinksSchema.safeParse(value);
+  if (!parsed.success) {
+    console.error("Invalid footer social links:", parsed.error);
+    throw new Error("Footer social links contain invalid saved data.");
+  }
+  return parsed.data;
 }
 
 export async function getPortfolioProject(slug: string) {

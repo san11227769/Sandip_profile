@@ -26,8 +26,6 @@ const siteSettingsSchema = z.object({
 });
 
 const copyKeys = new Set<string>(siteCopyFields.map(({ key }) => key));
-const socialUrlKeys = new Set(["githubUrl", "linkedinUrl"]);
-const socialProfileUrlSchema = z.string().url().refine((value) => /^https?:\/\//i.test(value));
 const bodySchema = z.object({
   settings: siteSettingsSchema.optional(),
   copy: z.record(z.string(), z.string().trim().min(1).max(1000)).optional(),
@@ -78,14 +76,6 @@ export async function PUT(request: Request) {
   if (parsed.data.copy && Object.keys(parsed.data.copy).some((key) => !copyKeys.has(key))) {
     return NextResponse.json({ error: "Unknown site copy field." }, { status: 400 });
   }
-  if (parsed.data.copy) {
-    for (const [key, value] of Object.entries(parsed.data.copy)) {
-      if (socialUrlKeys.has(key) && !socialProfileUrlSchema.safeParse(value).success) {
-        return NextResponse.json({ error: "Social profile links must be valid HTTP or HTTPS URLs." }, { status: 400 });
-      }
-    }
-  }
-
   try {
     const writes: Promise<unknown>[] = [];
     if (parsed.data.settings && Object.keys(parsed.data.settings).length) {

@@ -13,6 +13,7 @@ import { ProjectGallery } from "@/components/project-gallery";
 import {
   getPortfolioProjects,
   getPortfolioSettings,
+  getPortfolioSocialLinks,
   getPortfolioSkills,
   getSiteCopy,
 } from "@/lib/portfolio-content";
@@ -20,11 +21,12 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [settings, skills, projects, copy] = await Promise.all([
+  const [settings, skills, projects, copy, socialLinks] = await Promise.all([
     getPortfolioSettings(),
     getPortfolioSkills(),
     getPortfolioProjects(),
     getSiteCopy(),
+    getPortfolioSocialLinks(),
   ]);
 
   return (
@@ -40,7 +42,7 @@ export default async function HomePage() {
         <ProcessSection copy={copy} />
         <ContactSection copy={copy} />
       </main>
-      <SiteFooter copy={copy} />
+      <SiteFooter copy={copy} socialLinks={socialLinks} />
     </>
   );
 }

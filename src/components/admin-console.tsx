@@ -12,8 +12,10 @@ import {
   Layers3,
   LayoutDashboard,
   LogOut,
+  Pencil,
   Plus,
   Save,
+  Share2,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -29,13 +31,15 @@ import {
   siteCopyFields,
   type PortfolioSiteCopy,
 } from "@/lib/portfolio-defaults";
+import type { SocialLink } from "@/lib/social-links";
 
 type CategoryRecord = SkillCategory & { skills: Skill[] };
+type SocialLinkDraft = Omit<SocialLink, "id"> & { id?: string };
 type ProjectRecordWithImage = ProjectRecord & {
   image: { id: string; fileName: string } | null;
 };
 type MediaAsset = { id: string; fileName: string; mimeType: string; size: number };
-type Section = "overview" | "submissions" | "site" | "skills" | "projects";
+type Section = "overview" | "submissions" | "site" | "skills" | "projects" | "social";
 type ProjectDraft = {
   id?: string;
   slug: string;
@@ -60,7 +64,10 @@ const navigation: { id: Section; label: string; icon: typeof LayoutDashboard }[]
   { id: "site", label: "Site content", icon: Layers3 },
   { id: "skills", label: "Skills", icon: Eye },
   { id: "projects", label: "Projects & images", icon: ImagePlus },
+  { id: "social", label: "Footer social links", icon: Share2 },
 ];
+
+const emptySocialLink: SocialLinkDraft = { label: "", url: "", icon: "website" };
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, { cache: "no-store", ...init });
@@ -123,6 +130,8 @@ export function AdminConsole() {
   const [categories, setCategories] = useState<CategoryRecord[]>([]);
   const [projects, setProjects] = useState<ProjectRecordWithImage[]>([]);
   const [submissions, setSubmissions] = useState<ContactSubmission[]>([]);
+  const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
+  const [socialDraft, setSocialDraft] = useState<SocialLinkDraft>(emptySocialLink);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [draft, setDraft] = useState<ProjectDraft>(projectToDraft());
   const [newCategory, setNewCategory] = useState("");
@@ -152,17 +161,19 @@ export function AdminConsole() {
   }, [copySearch]);
 
   const loadContent = useCallback(async () => {
-    const [content, skillData, projectData, submissionData] = await Promise.all([
+    const [content, skillData, projectData, submissionData, socialData] = await Promise.all([
       requestJson<{ settings: SiteSettings; copy: PortfolioSiteCopy }>("/api/admin/content"),
       requestJson<{ categories: CategoryRecord[] }>("/api/admin/skills"),
       requestJson<{ records: ProjectRecordWithImage[] }>("/api/admin/projects"),
       requestJson<{ records: ContactSubmission[] }>("/api/admin/submissions"),
+      requestJson<{ links: SocialLink[] }>("/api/admin/social-links"),
     ]);
     setSettings(content.settings);
     setCopy(content.copy);
     setCategories(skillData.categories);
     setProjects(projectData.records);
     setSubmissions(submissionData.records);
+    setSocialLinks(socialData.links);
     setSelectedProjectId((current) =>
       current && projectData.records.some((project) => project.id === current)
         ? current
@@ -247,6 +258,47 @@ export function AdminConsole() {
       setNotice("Submissions refreshed.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not load submissions.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveSocialLink(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await requestJson("/api/admin/social-links", {
+        method: socialDraft.id ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(socialDraft),
+      });
+      await loadContent();
+      setSocialDraft(emptySocialLink);
+      setNotice(socialDraft.id ? "Social link updated." : "Social link added.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not save the social link.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeSocialLink(id: string) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await requestJson("/api/admin/social-links", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      if (socialDraft.id === id) setSocialDraft(emptySocialLink);
+      await loadContent();
+      setNotice("Social link deleted.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not delete the social link.");
     } finally {
       setBusy(false);
     }
@@ -855,6 +907,104 @@ export function AdminConsole() {
               </div>
             </form>
           </div>
+        )}
+
+        {activeSection === "social" && (
+          <section className="admin-content-stack">
+            <div className="admin-panel">
+              <div className="admin-panel-heading">
+                <div><p className="admin-kicker">Footer</p><h2>Social media links</h2></div>
+                <button
+                  type="button"
+                  className="admin-outline-button"
+                  onClick={() => setSocialDraft(emptySocialLink)}
+                  disabled={busy}
+                >
+                  <Plus size={15} /> Add link
+                </button>
+              </div>
+              <p className="admin-muted">Manage the profiles shown as icons in the live portfolio footer.</p>
+              {socialLinks.length ? (
+                <div className="admin-social-list">
+                  {socialLinks.map((link) => (
+                    <article className="admin-social-card" key={link.id}>
+                      <div>
+                        <strong>{link.label}</strong>
+                        <a href={link.url} target="_blank" rel="noreferrer">{link.url}</a>
+                        <span className="admin-muted">{link.icon}</span>
+                      </div>
+                      <div className="admin-social-actions">
+                        <button
+                          type="button"
+                          className="admin-outline-button"
+                          onClick={() => setSocialDraft({ id: link.id, label: link.label, url: link.url, icon: link.icon })}
+                          disabled={busy}
+                        >
+                          <Pencil size={14} /> Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-danger-button"
+                          onClick={() => void removeSocialLink(link.id)}
+                          disabled={busy}
+                        >
+                          <Trash2 size={14} /> Delete
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <p className="admin-submissions-empty">No social links are shown in the footer.</p>
+              )}
+            </div>
+
+            <form className="admin-panel" onSubmit={(event) => void saveSocialLink(event)}>
+              <div className="admin-panel-heading">
+                <div>
+                  <p className="admin-kicker">{socialDraft.id ? "Edit profile" : "New profile"}</p>
+                  <h2>{socialDraft.id ? "Update social link" : "Add a social link"}</h2>
+                </div>
+              </div>
+              <div className="admin-form-grid">
+                <AdminInput
+                  label="Profile name"
+                  value={socialDraft.label}
+                  onChange={(label) => setSocialDraft((current) => ({ ...current, label }))}
+                  required
+                />
+                <AdminInput
+                  label="Profile URL (HTTP or HTTPS)"
+                  value={socialDraft.url}
+                  onChange={(url) => setSocialDraft((current) => ({ ...current, url }))}
+                  required
+                />
+                <label className="admin-field">
+                  Footer icon
+                  <select
+                    value={socialDraft.icon}
+                    onChange={(event) => setSocialDraft((current) => ({
+                      ...current,
+                      icon: event.target.value as SocialLink["icon"],
+                    }))}
+                  >
+                    <option value="github">GitHub</option>
+                    <option value="linkedin">LinkedIn</option>
+                    <option value="instagram">Instagram</option>
+                    <option value="facebook">Facebook</option>
+                    <option value="youtube">YouTube</option>
+                    <option value="website">Website</option>
+                  </select>
+                </label>
+              </div>
+              <div className="admin-form-footer">
+                <span className="admin-muted">Up to 20 links can be displayed.</span>
+                <button className="admin-primary-button" type="submit" disabled={busy}>
+                  <Save size={16} /> {busy ? "Saving…" : socialDraft.id ? "Update link" : "Add link"}
+                </button>
+              </div>
+            </form>
+          </section>
         )}
       </main>
     </div>

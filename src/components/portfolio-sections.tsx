@@ -5,14 +5,19 @@ import {
   ArrowUpRight,
   Check,
   Code2,
+  Facebook,
   Github,
+  Instagram,
   Linkedin,
   Mail,
   MoveUpRight,
   Sparkles,
+  Youtube,
+  Globe2,
 } from "lucide-react";
 import { ContactForm } from "@/components/contact-form";
 import { getSkillCategoryIcon } from "@/lib/portfolio-defaults";
+import type { SocialLink } from "@/lib/social-links";
 import type { PortfolioSiteCopy } from "@/lib/portfolio-defaults";
 import type { getPortfolioSettings, getPortfolioSkills } from "@/lib/portfolio-content";
 import { services } from "@/lib/portfolio-data";
@@ -350,7 +355,22 @@ export function ContactSection({ copy }: { copy: PortfolioSiteCopy }) {
   );
 }
 
-export function SiteFooter({ copy }: { copy: PortfolioSiteCopy }) {
+const socialIcons = {
+  github: Github,
+  linkedin: Linkedin,
+  instagram: Instagram,
+  facebook: Facebook,
+  youtube: Youtube,
+  website: Globe2,
+} as const;
+
+export function SiteFooter({
+  copy,
+  socialLinks,
+}: {
+  copy: PortfolioSiteCopy;
+  socialLinks: SocialLink[];
+}) {
   return (
     <footer className="site-footer">
       <div className="container footer-main">
@@ -369,12 +389,14 @@ export function SiteFooter({ copy }: { copy: PortfolioSiteCopy }) {
           <Link href="/#contact">{copy.footerContactLabel}</Link>
         </nav>
         <div className="social-links">
-          <a href={copy.githubUrl} target="_blank" rel="noreferrer" aria-label={copy.githubLabel}>
-            <Github size={18} />
-          </a>
-          <a href={copy.linkedinUrl} target="_blank" rel="noreferrer" aria-label={copy.linkedinLabel}>
-            <Linkedin size={18} />
-          </a>
+          {socialLinks.map(({ id, label, url, icon }) => {
+            const Icon = socialIcons[icon];
+            return (
+              <a key={id} href={url} target="_blank" rel="noreferrer" aria-label={label} title={label}>
+                <Icon size={18} aria-hidden="true" />
+              </a>
+            );
+          })}
         </div>
       </div>
       <div className="container footer-bottom">

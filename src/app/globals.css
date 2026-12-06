@@ -1477,6 +1477,45 @@ h4 {
   color: white;
 }
 
+.admin-social-list {
+  display: grid;
+  gap: 10px;
+}
+
+.admin-social-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px;
+  border: 1px solid #e8ecf2;
+  border-radius: 10px;
+  background: #fcfdff;
+}
+
+.admin-social-card > div:first-child {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.admin-social-card > div:first-child a {
+  overflow-wrap: anywhere;
+  color: #64728a;
+  font-size: 10px;
+}
+
+.admin-social-card > div:first-child strong {
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.admin-social-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 7px;
+}
+
 .footer-bottom {
   min-height: 51px;
   display: flex;
@@ -3018,6 +3057,19 @@ h4 {
     .admin-form-footer .admin-primary-button,
     .admin-form-footer .admin-danger-button {
       width: 100%;
+    }
+
+    .admin-social-card {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+
+    .admin-social-actions {
+      width: 100%;
+    }
+
+    .admin-social-actions > button {
+      flex: 1;
     }
 
     .admin-login-card {

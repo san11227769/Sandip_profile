@@ -17,7 +17,7 @@ const projectSchema = z.object({
   technologies: z.array(z.string().trim().min(1).max(50)).max(16),
   filter: z.enum(["Web apps", "E-commerce", "Corporate"]),
   imageAlt: z.string().trim().min(2).max(180),
-  imageId: z.string().min(1).max(64),
+  imageId: z.string().min(1).max(64).nullable(),
   fallbackImage: z.string().startsWith("/").max(255).default("/images/insightpro-dashboard.jpg"),
   published: z.boolean().default(true),
   sortOrder: z.number().int().min(0).max(1000).default(0),
@@ -54,7 +54,10 @@ export async function POST(request: Request) {
   }
   const parsed = projectSchema.safeParse(input);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Check the project fields and try again." }, { status: 400 });
+    const issues = parsed.error.issues
+      .map((issue) => `${issue.path.join(".") || "request"}: ${issue.message}`)
+      .join("; ");
+    return NextResponse.json({ error: `Check the project fields: ${issues}` }, { status: 400 });
   }
   try {
     const record = await prisma.project.create({ data: parsed.data });

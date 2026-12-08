@@ -485,14 +485,29 @@ export function AdminConsole() {
 
   async function saveProject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setBusy(true);
     setError("");
     setNotice("");
+    const missingFields = [
+      { label: "URL slug", value: draft.slug },
+      { label: "Project title", value: draft.title },
+      { label: "Category label", value: draft.category },
+      { label: "Summary", value: draft.summary },
+      { label: "Image description (alt text)", value: draft.imageAlt },
+      { label: "Client challenge", value: draft.problem },
+      { label: "Work & solution", value: draft.solution },
+    ]
+      .filter(({ value }) => value.trim().length < 2)
+      .map(({ label }) => label);
+    if (missingFields.length) {
+      setError(`Complete these project fields before saving: ${missingFields.join(", ")}.`);
+      return;
+    }
+    setBusy(true);
     const payload = {
       ...draft,
       results: lines(draft.results),
       technologies: lines(draft.technologies),
-      imageId: draft.imageId ?? "",
+      imageId: draft.imageId,
     };
     try {
       const endpoint = draft.id ? `/api/admin/projects/${draft.id}` : "/api/admin/projects";

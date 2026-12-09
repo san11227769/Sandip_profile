@@ -23,7 +23,10 @@
 5. Run `npm run dev`, then visit `/admin`.
 
 For an already migrated database, use `npm run db:deploy` in deployment
-instead of `db:migrate`. Seed and admin-account commands are idempotent.
+instead of `db:migrate`. `npm run build` applies pending migrations before
+building, so ensure `DATABASE_URL` points to the intended database and has
+permission to apply schema changes. Seed and admin-account commands are
+idempotent.
 
 The admin edits the hero, profile image and description, all landing-page
 section copy and controls, contact form labels/options, social profile links,
